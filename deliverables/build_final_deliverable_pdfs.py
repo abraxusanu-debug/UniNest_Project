@@ -11,7 +11,8 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, PageBreak, Table, TableStyle, Preformatted
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, TableStyle, Preformatted, LongTable, XPreformatted
+
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "Final_Deliverables"
@@ -57,23 +58,48 @@ def on_page(canvas, doc):
 
 
 def table_from(lines):
-    rows = []
+    raw_rows = []
     for line in lines:
         if re.match(r"^\|\s*:?-", line):
             continue
-        cells = [esc(c.strip()) for c in line.strip().strip("|").split("|")]
-        rows.append(cells)
-    if not rows:
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if cells:
+            raw_rows.append(cells)
+    if not raw_rows:
         return None
-    width = (A4[0] - 36 * mm) / len(rows[0])
-    table = Table(rows, colWidths=[width] * len(rows[0]), repeatRows=1)
+
+    col_count = max(len(row) for row in raw_rows)
+    raw_rows = [row + [""] * (col_count - len(row)) for row in raw_rows]
+
+    available = A4[0] - 36 * mm
+    if col_count == 2:
+        weights = [0.35, 0.65]
+    elif col_count == 3:
+        weights = [0.22, 0.39, 0.39]
+    elif col_count == 4:
+        weights = [0.18, 0.42, 0.12, 0.28]
+    else:
+        weights = [1.0 / col_count] * col_count
+    col_widths = [available * weight for weight in weights]
+
+    header_style = ParagraphStyle(
+        name="TableHeader", fontName=BOLD, fontSize=7.5, leading=9.2,
+        textColor=colors.white, alignment=TA_LEFT,
+    )
+    body_style = ParagraphStyle(
+        name="TableBody", fontName=NORMAL, fontSize=7.2, leading=9.2,
+        textColor=colors.HexColor("#243447"), alignment=TA_LEFT,
+    )
+
+    rows = []
+    for row_index, row in enumerate(raw_rows):
+        style = header_style if row_index == 0 else body_style
+        rows.append([Paragraph(esc(cell), style) for cell in row])
+
+    table = LongTable(rows, colWidths=col_widths, repeatRows=1, splitByRow=1)
     table.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1F3864")),
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-        ("FONTNAME", (0, 0), (-1, 0), BOLD),
-        ("FONTNAME", (0, 1), (-1, -1), NORMAL),
-        ("FONTSIZE", (0, 0), (-1, -1), 7.5),
-        ("LEADING", (0, 0), (-1, -1), 9.5),
         ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#9BA8B7")),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F4F7FB")]),
@@ -106,7 +132,8 @@ def build(source_name, output_name):
         line = lines[i].rstrip()
         if line.startswith("```"):
             if in_code:
-                flow.append(Preformatted("\n".join(code_lines), ParagraphStyle(name="Code", fontName="Courier", fontSize=7.5, leading=9.5, backColor=colors.HexColor("#F3F5F7"))))
+                code_style = ParagraphStyle(name="Code", fontName="Courier", fontSize=7.0, leading=8.5, backColor=colors.HexColor("#F3F5F7"), leftIndent=4, rightIndent=4)
+                flow.append(XPreformatted("\n".join(code_lines), code_style))
                 flow.append(Spacer(1, 4))
                 code_lines = []
             in_code = not in_code
