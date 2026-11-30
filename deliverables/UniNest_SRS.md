@@ -175,6 +175,7 @@ UniNest provides shared data, role-based workflows, lifecycle state control, ema
 
 ### 6.1 Application lifecycle
 ```mermaid
+%% figure: states
 stateDiagram-v2
     [*] --> pending
     pending --> under_review
@@ -192,6 +193,7 @@ stateDiagram-v2
 
 ### 6.2 Allocation lifecycle
 ```mermaid
+%% figure: states
 stateDiagram-v2
     [*] --> allocated
     allocated --> checked_in
@@ -203,6 +205,7 @@ stateDiagram-v2
 
 ### 6.3 Bed lifecycle
 ```mermaid
+%% figure: states
 stateDiagram-v2
     [*] --> available
     available --> occupied
@@ -215,6 +218,7 @@ stateDiagram-v2
 
 ### 7.1 Context diagram
 ```mermaid
+%% figure: context
 flowchart LR
     Student -->|registration, applications, payments, maintenance| UniNest
     Admin -->|verification, allocation, payment review, maintenance| UniNest
@@ -225,6 +229,7 @@ flowchart LR
 
 ### 7.2 Use-case overview
 ```mermaid
+%% figure: use_case
 flowchart TD
     Student --> Login
     Student --> Register
@@ -241,6 +246,7 @@ flowchart TD
 
 ### 7.3 Entity relationship overview
 ```mermaid
+%% figure: erd
 erDiagram
     USER ||--o| STUDENT : profile
     STUDENT ||--o{ APPLICATION : submits

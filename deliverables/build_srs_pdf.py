@@ -1574,6 +1574,18 @@ def markdown_to_story(text: str,
                     found = re.search(r"%%\s*figure:\s*([A-Za-z_]+)", block_line)
                     if found:
                         figure_name = found.group(1).lower()
+                if figure_name is None:
+                    merged = "\n".join(block).lower()
+                    if "erdiagram" in merged:
+                        figure_name = "erd"
+                    elif "state" in merged and "allocation" in "\n".join(block).lower():
+                        figure_name = "states"
+                    elif "student -->|" in merged or "admin -->" in merged:
+                        figure_name = "context"
+                    elif "use" in "\n".join(block).lower() or "student --> login" in merged:
+                        figure_name = "use_case"
+                    elif "[*]" in merged:
+                        figure_name = "states"
                 if figure_name in Diagram.HEIGHTS:
                     caption = None
                     j = i
